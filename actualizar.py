@@ -9,7 +9,7 @@ from pathlib import Path
 # Para añadir un periódico: (nombre, dominio, idioma, dirección del RSS o "" para que lo busque solo)
 MEDIOS = [
     ("elDiario.es", "eldiario.es", "es", "https://www.eldiario.es/rss/"),
-    ("Público", "publico.es", "es", ""),
+    ("El País", "elpais.com", "es", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada"),
     ("infoLibre", "infolibre.es", "es", "https://www.infolibre.es/rss/"),
     ("El Salto", "elsaltodiario.com", "es", "https://www.elsaltodiario.com/general/feed"),
     ("La Marea", "lamarea.com", "es", "https://www.lamarea.com/feed/"),
@@ -18,11 +18,8 @@ MEDIOS = [
     ("Democracy Now!", "democracynow.org", "en", "https://www.democracynow.org/democracynow.rss"),
     ("Common Dreams", "commondreams.org", "en", "https://www.commondreams.org/feeds/feed.rss"),
     ("Jacobin", "jacobin.com", "en", "https://jacobin.com/feed/"),
-    ("il manifesto", "ilmanifesto.it", "it", "https://cms.ilmanifesto.it/feed"),
-    ("Mediapart", "mediapart.fr", "fr", "https://www.mediapart.fr/articles/feed"),
-    ("taz", "taz.de", "de", "https://taz.de/!p4608;rss/"),
 ]
-ESPANA = {"eldiario.es", "publico.es", "infolibre.es", "elsaltodiario.com", "lamarea.com"}
+ESPANA = {"eldiario.es", "elpais.com", "infolibre.es", "elsaltodiario.com", "lamarea.com"}
 HORAS, POR_MEDIO = 48, 10
 
 # Palabras que deciden la sección. Se comparan con el titular, la dirección y las etiquetas, sin tildes.
