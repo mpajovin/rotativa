@@ -13,7 +13,7 @@ MEDIOS = [
     ("infoLibre", "infolibre.es", "es", "https://www.infolibre.es/rss/"),
     ("El Salto", "elsaltodiario.com", "es", "https://www.elsaltodiario.com/general/feed"),
     ("La Marea", "lamarea.com", "es", "https://www.lamarea.com/feed/"),
-    ("Página 12", "pagina12.com.ar", "es", ""),
+    ("Página 12", "pagina12.com.ar", "es", "https://www.pagina12.com.ar/arc/outboundfeeds/rss/?outputType=xml"),
     ("The Guardian", "theguardian.com", "en", "https://www.theguardian.com/world/rss"),
     ("Democracy Now!", "democracynow.org", "en", "https://www.democracynow.org/democracynow.rss"),
     ("Common Dreams", "commondreams.org", "en", "https://www.commondreams.org/feeds/feed.rss"),
@@ -22,10 +22,14 @@ MEDIOS = [
 ESPANA = {"eldiario.es", "elpais.com", "infolibre.es", "elsaltodiario.com", "lamarea.com"}
 HORAS, POR_MEDIO = 48, 10
 
-# Palabras que deciden la sección. Se comparan con el titular, la dirección y las etiquetas, sin tildes.
-ECONOMIA = r"econom|laboral|salari|sueldo|empleo|desempleo|paro\b|huelga|sindica|inflacion|pension|jubila|alquiler|hipoteca|banco central|bce\b|ibex|bolsa\b|arancel|fiscal|impuesto|pib\b|deuda|tipos de interes|strike\b|wage|worker|inflation|tariff|federal reserve|tax|jobs\b|lavoro|sciopero|inflazione|greve|salaire|streik|wirtschaft"
-POLITICA = r"politic|gobierno|congreso|senado|investidura|eleccion|parlament|ministr|moncloa|psoe|pp\b|vox\b|sumar\b|podemos\b|erc\b|junts|bildu|pnv\b|bng\b|feijoo|sanchez|abascal|ayuso|moreno bonilla|supremo|constitucional|cgpj|fiscalia|audiencia nacional|rey\b|felipe vi"
-FUERA = r"internacional|/world/|/mundo/|global|eeuu|ee\.? ?uu|estados unidos|trump|cuba|gaza|israel|palestin|ucrania|rusia|putin|china|iran|venezuela|argentin|milei|mexico|onu\b|otan\b|union europea|bruselas|francia|alemania|italia|reino unido"
+# Palabras que deciden la sección, sin tildes. Economía solo mira el titular y la dirección, no las etiquetas.
+ECONOMIA = r"econom|laboral|salari|sueldo|empleo|desempleo|paro\b|huelga|sindicat|sindical|inflacion|pension(es|ista)|jubila|vivienda|alquiler|desahuci|hipoteca|renta basica|banco central|bce\b|ibex|bolsa\b|arancel|fiscal(es)?\b(?! general)|agencia tributaria|impuesto|pib\b|deudas?\b|endeuda|tipos de interes|recesion|consumo\b|dolar\b|wages?\b|workers?\b|labou?r\b|unions?\b|unemploy|job hunting|inflation|tariff|federal reserve|tax(es)?\b|economy|recession|layoffs?"
+GUERRA = r"ataque|ataca|bombard|guerra|militar|misil|consejo de seguridad|attack|bomb|strikes?\b|war\b|military|airstrike"
+POLITICA = r"politic|gobierno|congreso|senado|investidura|eleccion|parlament|ministr|moncloa|psoe|pp\b|vox\b|sumar\b|podemos\b|erc\b|junts|bildu|pnv\b|bng\b|feijoo|sanchez|abascal|ayuso|almeida|moreno bonilla|supremo|constitucional|cgpj|fiscalia|audiencia nacional|rey\b|felipe vi"
+FUERA = r"internacional|eeuu|ee\.? ?uu|estados unidos|trump|cuba|habana|gaza|israel|palestin|ucrania|rusia|putin|china\b|irani|venezuela|argentin|milei|mexico|onu\b|otan\b|union europea|bruselas|francia|alemania|italia|grecia|egipto|reino unido|google|openai|microsoft"
+# Se descartan: deportes, loterías, entretenimiento, viñetas y resúmenes de titulares.
+FUERA_RUTA = r"/(deportes?|sports?|football|ajedrez|sorteos|loterias?|spin|gente|estilo|television|tv|cine|musica|series|teatro|culturas?|culture|film|music|tv-and-radio|lifeandstyle|games|crosswords|food|travel|gastronomia|recetas|viajes|horoscopo|tintalibre|vinetas|pasatiempos)/"
+FUERA_TITULO = r"loteria|euromillones|bonoloto|primitiva\b|horoscopo|futbol|baloncesto|nba\b|formula 1|champions|mundial de|liga\b|goleada|futbolista|cristiano ronaldo|messi\b|agenda cultural|hollywood|clint eastwood|pelicula|estreno|festival|concierto|musica popular|folklor|reality|famos[oa]s|fue internado|headlines for|crossword"
 
 VACIAS = set("""para como pero este esta estos estas desde hasta entre sobre tras contra cuando donde porque quien
 todo todos toda mas menos muy sin con por los las del una uno que sus son han hay ser fue asi ante cada dice segun
@@ -45,6 +49,7 @@ def limpio(t, n):
     t = re.sub(r"\s+", " ", html.unescape(t)).strip()
     t = re.sub(r"\s*(The post|The first appeared|first appeared on|L'articolo|Continue reading).*$", "", t)
     t = re.sub(r"\s*La entrada .{1,300}?(se public[oó]|aparece|apareció) (primero|antes|por primera vez)\b.*$", "", t)
+    t = re.sub(r"\s*(Temas principal(es)?:.*|Leer art[ií]culo completo\W*)$", "", t)
     return t if len(t) <= n else t[:n].rsplit(" ", 1)[0].rstrip(",;:. ") + "…"
 
 def plano(t):
@@ -80,7 +85,7 @@ def leer(datos):
         titulo = limpio(c.get("title"), 200)
         if titulo and f and enlace.startswith(("https://", "http://")):
             salida.append({"t": titulo, "s": limpio(c.get("description") or c.get("summary"), 220),
-                           "url": enlace.replace("http://", "https://", 1), "f": f, "k": " ".join(temas)})
+                           "url": enlace.replace("http://", "https://", 1).replace(" ", "%20"), "f": f, "k": " ".join(temas)})
     return salida
 
 def descubrir(dominio):
@@ -91,20 +96,33 @@ def descubrir(dominio):
             if m:
                 yield urllib.parse.urljoin(base, html.unescape(m[1]))
 
+def busca(patron, texto):
+    return re.search(r"(?<![a-z])(?:" + patron + ")", texto)
+
+def sobra(x):
+    ruta, titulo = plano(urllib.parse.urlparse(x["url"]).path), plano(x["t"])
+    if busca(FUERA_TITULO, titulo):
+        return True
+    # Una noticia de cultura se salva si el titular es político (por ejemplo, censura de un ayuntamiento).
+    return bool(re.search(FUERA_RUTA, ruta)) and not (re.search(r"/culturas?/", ruta) and busca(POLITICA + "|censura", titulo))
+
 def seccion(x, dominio):
-    ruta = plano(urllib.parse.urlparse(x["url"]).path)
-    texto = plano(f"{x['t']} {x['k']}") + " " + ruta
-    hay = lambda patron, t=texto: re.search(r"(?<![a-z])(?:" + patron.replace("/world/", "world/").replace("/mundo/", "mundo/") + ")", t)
-    fuera = dominio not in ESPANA or hay(FUERA)
-    if re.match(r"/politica/", ruta):
+    ruta, titulo = plano(urllib.parse.urlparse(x["url"]).path), plano(x["t"])
+    corto = titulo + " " + ruta.replace("-", " ")
+    todo = corto + " " + plano(x["k"])
+    espana = dominio in ESPANA
+    fuera = not espana or bool(busca(FUERA, corto)) or bool(re.match(r"/(internacional|america|us|mexico|argentina|colombia|chile)/", ruta))
+    if re.match(r"/politica/", ruta) and espana:
         return "Política"
-    if re.match(r"/internacional/", ruta):
+    if re.match(r"/(economia|business|money)/", ruta):
+        return "Economía internacional" if fuera else "Economía nacional"
+    if re.match(r"/internacional/", ruta) or (fuera and busca(GUERRA, titulo)):
         return "Internacional"
-    if hay(ECONOMIA):
+    if busca(ECONOMIA, corto):
         return "Economía internacional" if fuera else "Economía nacional"
     if fuera:
         return "Internacional"
-    return "Política" if hay(POLITICA) else "España"
+    return "Política" if busca(POLITICA, todo) else "España"
 
 def medio(m):
     nombre, dominio, idioma, rss = m
@@ -126,13 +144,15 @@ def medio(m):
             continue
         vistos, bien = set(), []
         for x in sorted(todo, key=lambda x: x["f"], reverse=True):
-            if not ahora - timedelta(hours=HORAS) < x["f"] < ahora + timedelta(hours=1) or x["url"] in vistos:
+            if not ahora - timedelta(hours=HORAS) < x["f"] < ahora + timedelta(hours=1) or x["url"] in vistos or plano(x["t"]) in vistos:
                 continue
-            vistos.add(x["url"])
+            vistos.update((x["url"], plano(x["t"])))
             if "news.google.com" in url:
-                x["t"], x["s"] = re.sub(r"\s+[-|]\s+[^-|]{2,40}$", "", x["t"]), ""
+                x["t"], x["s"] = re.sub(r"\s+[-–]\s+[^-–]{2,40}$", "", x["t"]), ""
             if x["s"].startswith(x["t"]):
                 x["s"] = ""
+            if sobra(x):
+                continue
             bien.append({**x, "src": nombre, "lang": idioma, "sec": seccion(x, dominio)})
         if bien:
             print(f"OK {nombre}: {len(bien)} noticias")
