@@ -146,7 +146,7 @@ async function load(click){
     const r=await fetch('noticias.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
     const n=await r.json(),same=ed&&n.at===ed.at;
     ed=n;last=Date.now();store.set('ed',ed);srcs();draw();
-    say(click&&same?'Ya tienes la última edición. La siguiente sale en menos de una hora, aproximadamente.':'');
+    say(click&&same?(Date.now()-new Date(ed.at)>54e5?'Todavía no hay edición nueva: GitHub va con retraso. Prueba más tarde.':'Ya tienes la última edición. Se renueva más o menos cada hora.'):'');
   }catch{say(ed?'Sin conexión. Ves la última edición guardada.':'No he podido cargar las noticias. Prueba otra vez.');if(!ed)$('stamp').textContent=''}
   busy=false;$('go').disabled=false;
 }

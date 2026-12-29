@@ -47,6 +47,7 @@ def limpio(t, n):
     t = re.sub(r"<[^>]+>", " ", html.unescape(t or ""))
     t = re.sub(r"\s+", " ", html.unescape(t)).strip()
     t = re.sub(r"\s*(The post|The first appeared|first appeared on|L'articolo|Continue reading).*$", "", t)
+    t = re.sub(r"\s*La entrada .{1,300}?(se public[oó]|aparece|apareció) (primero|antes|por primera vez)\b.*$", "", t)
     return t if len(t) <= n else t[:n].rsplit(" ", 1)[0].rstrip(",;:. ") + "…"
 
 def plano(t):
