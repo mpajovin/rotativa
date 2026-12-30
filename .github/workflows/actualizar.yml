@@ -2,7 +2,6 @@ name: Actualizar Rotativa
 on:
   push:
   workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
@@ -15,8 +14,15 @@ jobs:
     environment:
       name: github-pages
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 actualizar.py
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-      - uses: actions/deploy-pages@v5
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+      - run: sleep 10
+      - id: intento
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.intento.outcome == 'failure'
+        run: sleep 30
+      - if: steps.intento.outcome == 'failure'
+        uses: actions/deploy-pages@v5
